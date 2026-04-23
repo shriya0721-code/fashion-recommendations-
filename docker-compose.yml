@@ -1,0 +1,49 @@
+version: "3.9"
+
+# AI Study Coach — Docker Compose
+#
+# Host ports:
+#   - Frontend: http://localhost:8080
+#   - Backend API: http://localhost:3000
+#   - MongoDB: localhost:27017 (internal only by default)
+#
+# Usage:
+#   cp .env.example .env   # fill in JWT_SECRET and other values
+#   docker-compose up --build
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/study-coach
+      - JWT_SECRET=${JWT_SECRET}
+      - PORT=3000
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:8080}
+      - NODE_ENV=${NODE_ENV:-production}
+    depends_on:
+      - mongo
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  # Named volume — MongoDB data persists across container restarts
+  mongo_data:
